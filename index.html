@@ -294,7 +294,7 @@
           <span class="font-semibold text-white">${state.when || 'Por definir'}</span>
         </div>
         <div class="flex justify-between border-b border-slate-800 pb-2">
-          <span class="text-slate-400">Niños / Asistentes:</span>
+          <span class="text-slate-400">Niños aprox.:</span>
           <span class="font-semibold text-white">${state.kids || 'Por definir'}</span>
         </div>
         ${state.notes ? `<div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300"><strong class="text-amber-400">Plan del cliente:</strong> ${state.notes}</div>` : ''}
@@ -311,15 +311,21 @@
       `;
     }
 
+    function extractKidsCount(text) {
+      const match = (text || '').match(/\d+/);
+      return match ? parseInt(match[0], 10) : null;
+    }
+
     function recommendPackage() {
-      if (state.occasion === 'Posada, escuela, grupo o empresa') {
+      const count = extractKidsCount(state.kids);
+      if (state.occasion === 'Posada, escuela, grupo o empresa' || (count !== null && count >= 15)) {
         return state.goal.includes('Show completo') ? 'show_completo' : 'posada_santa';
       }
       if (state.when === '24 o 25 de diciembre') return 'navidad';
       if (state.goal.includes('1 hora')) {
         return state.when === 'Lun–Jue en el día' ? 'hora_dia' : 'hora_tarde';
       }
-      if (state.kids === '2 o más niños') return 'familiar';
+      if (count !== null && count >= 2) return 'familiar';
       return 'expres';
     }
 
@@ -328,7 +334,7 @@
       updateSummary();
 
       if (state.step === 0) {
-        addBotMsg('¡Hola! 🎅✨ Bienvenido a <strong>Santa en Casa</strong>.<br><br>Para revisar disponibilidad de ruta y conectarte con tu <strong>Agenda de Casa / CD</strong>, dime primero tu <strong>Código Postal (5 dígitos)</strong>:');
+        addBotMsg('¡Hola! 🎅✨ Bienvenido a <strong>Santa en Casa</strong>.<br><br>¿Cuál es el código postal donde Santa recibirá la carta?');
         controls.innerHTML = `
           <form onsubmit="handleCP(event)" class="flex gap-2">
             <input id="cp-input" type="text" maxlength="5" pattern="[0-9]{5}" required placeholder="Ej. 76000, 78000 o 37000"
@@ -354,20 +360,13 @@
           </div>
         `;
       } else if (state.step === 3) {
-        const isEvent = state.occasion !== 'Familiar en casa';
-        addBotMsg(isEvent
-          ? '<strong>Pregunta 3 de 5:</strong> ¿Aproximadamente cuántas personas o niños asistirán al evento?'
-          : '<strong>Pregunta 3 de 5:</strong> ¿Cuántos niños estarán presentes con Santa?');
-        controls.innerHTML = isEvent ? `
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="answerQ3('Grupo mediano (10 a 25 personas)')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">👨‍👩‍👧‍👦 10 a 25 personas</button>
-            <button onclick="answerQ3('Evento grande (25+ personas)')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">🏫 25 o más personas</button>
-          </div>
-        ` : `
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="answerQ3('1 niño')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">🧒 1 niño</button>
-            <button onclick="answerQ3('2 o más niños')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">👧👦 2 o más niños</button>
-          </div>
+        addBotMsg('<strong>Pregunta 3 de 5:</strong> ¿Cuántos niños aproximadamente serán?');
+        controls.innerHTML = `
+          <form onsubmit="answerQ3(event)" class="flex gap-2">
+            <input id="kids-input" type="text" required placeholder="Ej. 2 niños, unos 4 o 5, o alrededor de 20..."
+              class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-red-500" />
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white">Continuar</button>
+          </form>
         `;
       } else if (state.step === 4) {
         const isEvent = state.occasion !== 'Familiar en casa';
@@ -440,7 +439,17 @@
 
     function answerQ1(val) { state.occasion = val; addUserMsg(val); state.step = 2; renderStep(); }
     function answerQ2(val) { state.when = val; addUserMsg(val); state.step = 3; renderStep(); }
-    function answerQ3(val) { state.kids = val; addUserMsg(val); state.step = 4; renderStep(); }
+
+    function answerQ3(e) {
+      e.preventDefault();
+      const val = document.getElementById('kids-input').value.trim();
+      if (!val) return;
+      state.kids = val;
+      addUserMsg(val);
+      state.step = 4;
+      renderStep();
+    }
+
     function answerQ4(val) { state.goal = val; addUserMsg(val); state.step = 5; renderStep(); }
 
     function answerQ5(e) {
