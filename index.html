@@ -17,608 +17,9 @@
     .chat-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
   </style>
 </head>
-<body class="snow-bg min-h-screen">
-  <div class="max-w-6xl mx-auto px-4 py-6">
-    <!-- Header -->
-    <header class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
-      <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-2xl">🎅</div>
-        <div>
-          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight text-white">Santa en Casa</h1>
-          <p class="text-xs sm:text-sm text-slate-400">Visitas a domicilio y posadas · Querétaro · San Luis Potosí · León</p>
-        </div>
-      </div>
-      <div class="flex items-center gap-2 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
-        <button id="tab-chat" onclick="switchTab('chat')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white transition">
-          💬 Asesor Santa
-        </button>
-        <button id="tab-admin" onclick="switchTab('admin')" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition">
-          📋 Agenda Casa / CD (<span id="count-badge">0</span>)
-        </button>
-      </div>
-    </header>
-
-    <!-- Vista Chatbot -->
-    <main id="view-chat" class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
-      <section class="lg:col-span-7 bg-slate-900/80 border border-slate-800 rounded-2xl flex flex-col h-[660px] shadow-xl">
-        <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
-          <div class="flex items-center gap-3">
-            <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
-            <div>
-              <h2 class="font-bold text-sm text-white">Duende Asesor · Santa en Casa</h2>
-              <p class="text-xs text-slate-400" id="zone-pill">Paso 1: Validación de Código Postal (CP)</p>
-            </div>
-          </div>
-          <button onclick="resetChat()" class="text-xs text-slate-400 hover:text-white underline">Reiniciar</button>
-        </div>
-
-        <div id="chat-messages" class="flex-1 p-5 overflow-y-auto space-y-4 chat-scroll"></div>
-
-        <div id="chat-controls" class="p-4 border-t border-slate-800 bg-slate-950/60 rounded-b-2xl"></div>
-      </section>
-
-      <!-- Panel Derecho: Resumen en Vivo y Paquetes -->
-      <aside class="lg:col-span-5 space-y-5">
-        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
-          <h3 class="text-sm font-bold uppercase tracking-wider text-amber-400 mb-3">📍 Estado de tu Ruta y Apartado</h3>
-          <div id="live-summary" class="space-y-2.5 text-sm text-slate-300">
-            <p class="text-slate-400">Ingresa tu <strong class="text-white">Código Postal de 5 dígitos</strong> para ubicar tu zona, CD de ruta y recomendarte el paquete ideal.</p>
-          </div>
-        </div>
-
-        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5">
-          <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300 mb-3">🎁 Catálogo Santa en Casa</h3>
-          <div class="space-y-2.5 text-xs">
-            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex justify-between items-center">
-              <div>
-                <p class="font-bold text-white">1. Carta Exprés (15 min)</p>
-                <p class="text-slate-400">Lee carta, platica por su nombre y fotos</p>
-              </div>
-              <div class="text-right">
-                <p class="font-extrabold text-emerald-400">$599</p>
-                <p class="text-slate-400">Anticipo $300</p>
-              </div>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex justify-between items-center">
-              <div>
-                <p class="font-bold text-white">2. Carta Familiar (30 min)</p>
-                <p class="text-slate-400">Ideal 2+ niños, charla individual y fotos</p>
-              </div>
-              <div class="text-right">
-                <p class="font-extrabold text-emerald-400">$999</p>
-                <p class="text-slate-400">Anticipo $500</p>
-              </div>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex justify-between items-center">
-              <div>
-                <p class="font-bold text-white">3. Visita 1 Hora (60 min)</p>
-                <p class="text-slate-400">Lun–Jue día $1,000 · Tardes/Fin sem $1,500</p>
-              </div>
-              <div class="text-right">
-                <p class="font-extrabold text-emerald-400">$1,000–$1,500</p>
-                <p class="text-slate-400">Ant. $500 / $750</p>
-              </div>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex justify-between items-center">
-              <div>
-                <p class="font-bold text-white">4. Carta + Entrega Regalos (24–25 Dic)</p>
-                <p class="text-slate-400">30 min · Entrega los regalos que ya tienes</p>
-              </div>
-              <div class="text-right">
-                <p class="font-extrabold text-emerald-400">$1,500</p>
-                <p class="text-slate-400">Anticipo $750</p>
-              </div>
-            </div>
-            <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 flex justify-between items-center">
-              <div>
-                <p class="font-bold text-amber-300">5. Posadas, Escuelas y Show (1 hr)</p>
-                <p class="text-slate-300">Santa solo desde $3,500 · +Duende+Grinch $6,500</p>
-              </div>
-              <div class="text-right">
-                <p class="font-extrabold text-amber-300">$3,500–$6,500</p>
-                <p class="text-amber-200">Aparta $1,500</p>
-              </div>
-            </div>
-          </div>
-          <p class="text-[11px] text-slate-400 mt-3">* Ruta confirmada al juntar mínimo 4 lugares por zona/CP. Dudas directas: <strong class="text-white">444 539 9018</strong>.</p>
-        </div>
-      </aside>
-    </main>
-
-    <!-- Vista Agenda Casa / CD -->
-    <section id="view-admin" class="hidden mt-6 space-y-6">
-      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
-          <p class="text-xs text-slate-400">Meta Campaña (3 Ciudades)</p>
-          <p class="text-2xl font-extrabold text-white mt-1">$70,000 MXN</p>
-          <div class="w-full bg-slate-800 h-2 rounded-full mt-2 overflow-hidden">
-            <div id="goal-bar" class="bg-emerald-500 h-full transition-all" style="width: 0%"></div>
-          </div>
-          <p id="goal-pct" class="text-xs text-emerald-400 mt-1">0% alcanzado</p>
-        </div>
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
-          <p class="text-xs text-slate-400">Ventas Totales Agendadas</p>
-          <p id="stat-total" class="text-2xl font-extrabold text-emerald-400 mt-1">$0 MXN</p>
-          <p class="text-xs text-slate-400 mt-1">Valor total de paquetes</p>
-        </div>
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
-          <p class="text-xs text-slate-400">Anticipos en Mercado Pago</p>
-          <p id="stat-anticipos" class="text-2xl font-extrabold text-amber-400 mt-1">$0 MXN</p>
-          <p class="text-xs text-slate-400 mt-1">Apartados registrados</p>
-        </div>
-        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
-          <p class="text-xs text-slate-400">Saldo por Cobrar en Visita</p>
-          <p id="stat-saldo" class="text-2xl font-extrabold text-sky-400 mt-1">$0 MXN</p>
-          <p class="text-xs text-slate-400 mt-1">Liquidación contra entrega</p>
-        </div>
-      </div>
-
-      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5">
-        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
-          <div>
-            <h3 class="font-bold text-lg text-white">Agenda de Casa / CD y Rutas por CP</h3>
-            <p class="text-xs text-slate-400">Cada zona requiere mínimo 4 reservas para activar ruta operativa.</p>
-          </div>
-          <button onclick="clearBookings()" class="text-xs px-3 py-1.5 rounded-lg bg-red-950/60 border border-red-800/60 text-red-300 hover:bg-red-900/60">
-            Limpiar registros locales
-          </button>
-        </div>
-        <div id="admin-list" class="space-y-3"></div>
-      </div>
-    </section>
-  </div>
-
-  <script>
-    const PACKAGES = {
-      expres: {
-        id: 'expres',
-        name: '1. Carta Exprés (15 min)',
-        total: 599,
-        anticipo: 300,
-        link: 'https://mpago.la/2FmnJ1v',
-        desc: 'Santa recibe y lee la carta, platica con tu peque por su nombre y se toman fotos con tu celular.'
-      },
-      familiar: {
-        id: 'familiar',
-        name: '2. Carta Familiar (30 min)',
-        total: 999,
-        anticipo: 500,
-        link: 'https://mpago.la/2fMvP3j',
-        desc: 'Ideal para 2 o más niños: Santa platica con cada uno por su nombre, lee cartas y sesión de fotos.'
-      },
-      hora_dia: {
-        id: 'hora_dia',
-        name: '3. Visita 1 Hora (Lun–Jue Día)',
-        total: 1000,
-        anticipo: 500,
-        link: 'https://mpago.la/2fMvP3j',
-        desc: '1 hora completa entre semana de día: convivencia, lectura de cartas, entrega de bolos/sorpresas y fotos.'
-      },
-      hora_tarde: {
-        id: 'hora_tarde',
-        name: '3. Visita 1 Hora (Tarde / Fin de Sem.)',
-        total: 1500,
-        anticipo: 750,
-        link: 'https://mpago.la/2wxZbRX',
-        desc: '1 hora completa en tarde/noche o fin de semana: convivencia, cartas, entrega de bolos/sorpresas y fotos.'
-      },
-      navidad: {
-        id: 'navidad',
-        name: '4. Carta + Entrega de Regalos (24 y 25 Dic)',
-        total: 1500,
-        anticipo: 750,
-        link: 'https://mpago.la/2wxZbRX',
-        desc: '30 min en Nochebuena o Navidad: incluye Carta Familiar + Santa entrega los regalos que ya compraste.'
-      },
-      posada_santa: {
-        id: 'posada_santa',
-        name: '5. Posadas / Escuelas (Santa 1 hr)',
-        total: 3500,
-        anticipo: 1500,
-        link: 'https://mpago.la/28y2eoR',
-        desc: '1 hora para grupos, escuelas o posadas familiares con Santa: dinámicas, entrega de bolos y fotos grupales.'
-      },
-      show_completo: {
-        id: 'show_completo',
-        name: '5. Show Completo Posada (Santa + Duende + Grinch)',
-        total: 6500,
-        anticipo: 1500,
-        link: 'https://mpago.la/28y2eoR',
-        desc: '1 hora de show estelar con Santa, Duende y el Grinch para escuelas, empresas o posadas grandes.'
-      }
-    };
-
-    let state = {
-      step: 0,
-      cp: '',
-      city: '',
-      cd: '',
-      occasion: '',
-      when: '',
-      kids: '',
-      goal: '',
-      notes: '',
-      recommended: null,
-      clientName: '',
-      clientPhone: '',
-      kidsNames: '',
-      address: '',
-      preferredTime: ''
-    };
-
-    function detectZone(cp) {
-      const p2 = cp.slice(0, 2);
-      if (p2 === '76') return { city: 'Querétaro', cd: 'CD Querétaro (Ruta QRO-' + cp.slice(0,3) + ')', valid: true };
-      if (p2 === '78' || p2 === '79') return { city: 'San Luis Potosí', cd: 'CD San Luis Potosí (Ruta SLP-' + cp.slice(0,3) + ')', valid: true };
-      if (p2 === '37') return { city: 'León, Gto.', cd: 'CD León (Ruta LEO-' + cp.slice(0,3) + ')', valid: true };
-      return { city: 'Zona por confirmar', cd: 'CD Bajío (CP ' + cp + ')', valid: false };
-    }
-
-    function addBotMsg(html) {
-      const box = document.getElementById('chat-messages');
-      const div = document.createElement('div');
-      div.className = 'flex items-start gap-3';
-      div.innerHTML = `
-        <div class="w-8 h-8 rounded-xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-sm shrink-0">🎅</div>
-        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-slate-100 leading-relaxed max-w-[88%]">${html}</div>
-      `;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function addUserMsg(text) {
-      const box = document.getElementById('chat-messages');
-      const div = document.createElement('div');
-      div.className = 'flex justify-end';
-      div.innerHTML = `
-        <div class="bg-red-600 text-white rounded-2xl rounded-tr-none px-4 py-2.5 text-sm font-medium max-w-[85%]">${text}</div>
-      `;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
-
-    function updateSummary() {
-      const el = document.getElementById('live-summary');
-      const pkg = state.recommended ? PACKAGES[state.recommended] : null;
-      el.innerHTML = `
-        <div class="flex justify-between border-b border-slate-800 pb-2">
-          <span class="text-slate-400">CP / Agenda CD:</span>
-          <span class="font-semibold text-white">${state.cp ? state.cp + ' · ' + state.cd : 'Pendiente'}</span>
-        </div>
-        <div class="flex justify-between border-b border-slate-800 pb-2">
-          <span class="text-slate-400">Modalidad:</span>
-          <span class="font-semibold text-white">${state.occasion || 'Por definir'}</span>
-        </div>
-        <div class="flex justify-between border-b border-slate-800 pb-2">
-          <span class="text-slate-400">Momento / Fecha:</span>
-          <span class="font-semibold text-white">${state.when || 'Por definir'}</span>
-        </div>
-        <div class="flex justify-between border-b border-slate-800 pb-2">
-          <span class="text-slate-400">Niños aprox.:</span>
-          <span class="font-semibold text-white">${state.kids || 'Por definir'}</span>
-        </div>
-        ${state.notes ? `<div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-300"><strong class="text-amber-400">Plan del cliente:</strong> ${state.notes}</div>` : ''}
-        ${pkg ? `
-          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 mt-2">
-            <p class="text-xs text-emerald-300 font-bold">Paquete Recomendado</p>
-            <p class="text-sm font-extrabold text-white mt-0.5">${pkg.name}</p>
-            <div class="flex justify-between text-xs mt-2">
-              <span>Total: <strong>$${pkg.total.toLocaleString()} MXN</strong></span>
-              <span class="text-amber-300">Anticipo: <strong>$${pkg.anticipo.toLocaleString()} MXN</strong></span>
-            </div>
-          </div>
-        ` : ''}
-      `;
-    }
-
-    function extractKidsCount(text) {
-      const match = (text || '').match(/\d+/);
-      return match ? parseInt(match[0], 10) : null;
-    }
-
-    function recommendPackage() {
-      const count = extractKidsCount(state.kids);
-      if (state.occasion === 'Posada, escuela, grupo o empresa' || (count !== null && count >= 15)) {
-        return state.goal.includes('Show completo') ? 'show_completo' : 'posada_santa';
-      }
-      if (state.when === '24 o 25 de diciembre') return 'navidad';
-      if (state.goal.includes('1 hora')) {
-        return state.when === 'Lun–Jue en el día' ? 'hora_dia' : 'hora_tarde';
-      }
-      if (count !== null && count >= 2) return 'familiar';
-      return 'expres';
-    }
-
-    function renderStep() {
-      const controls = document.getElementById('chat-controls');
-      updateSummary();
-
-      if (state.step === 0) {
-        addBotMsg('¡Hola! 🎅✨ Bienvenido a <strong>Santa en Casa</strong>.<br><br>¿Cuál es el código postal donde Santa recibirá la carta?');
-        controls.innerHTML = `
-          <form onsubmit="handleCP(event)" class="flex gap-2">
-            <input id="cp-input" type="text" maxlength="5" pattern="[0-9]{5}" required placeholder="Ej. 76000, 78000 o 37000"
-              class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-red-500" />
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white">Validar CP</button>
-          </form>
-        `;
-      } else if (state.step === 1) {
-        addBotMsg(`¡Listo! Ubicamos tu CP <strong>${state.cp}</strong> dentro de <strong>${state.cd}</strong>.<br><br><strong>Pregunta 1 de 5:</strong> ¿La visita es para tu familia en casa o para una posada, escuela, grupo o empresa?`);
-        controls.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button onclick="answerQ1('Familiar en casa')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">🏠 Familiar en casa</button>
-            <button onclick="answerQ1('Posada, escuela, grupo o empresa')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">🎉 Posada, escuela, grupo o empresa</button>
-          </div>
-        `;
-      } else if (state.step === 2) {
-        addBotMsg('<strong>Pregunta 2 de 5:</strong> ¿Qué día o momento tienes pensado para la visita?');
-        controls.innerHTML = `
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <button onclick="answerQ2('24 o 25 de diciembre')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">🎄 24 o 25 de diciembre</button>
-            <button onclick="answerQ2('Lun–Jue en el día')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">☀️ Lun–Jue en el día</button>
-            <button onclick="answerQ2('Tarde/noche o fin de semana')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">🌙 Tarde o fin de semana</button>
-          </div>
-        `;
-      } else if (state.step === 3) {
-        addBotMsg('<strong>Pregunta 3 de 5:</strong> ¿Cuántos niños aproximadamente serán?');
-        controls.innerHTML = `
-          <form onsubmit="answerQ3(event)" class="flex gap-2">
-            <input id="kids-input" type="text" required placeholder="Ej. 2 niños, unos 4 o 5, o alrededor de 20..."
-              class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-red-500" />
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-sm font-bold text-white">Continuar</button>
-          </form>
-        `;
-      } else if (state.step === 4) {
-        const isEvent = state.occasion !== 'Familiar en casa';
-        addBotMsg('<strong>Pregunta 4 de 5:</strong> ¿Qué experiencia buscas principalmente?');
-        controls.innerHTML = isEvent ? `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button onclick="answerQ4('Santa solo 1 hora (dinámicas y bolos)')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">🎅 Santa solo 1 hora ($3,500)</button>
-            <button onclick="answerQ4('Show completo (Santa + Duende + Grinch)')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">✨ Show completo Santa + Duende + Grinch ($6,500)</button>
-          </div>
-        ` : `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button onclick="answerQ4('Carta, plática con Santa y fotos')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">✉️ Carta, charla y fotos</button>
-            <button onclick="answerQ4('1 hora completa con convivencia y bolos/regalos')" class="p-3 rounded-xl bg-slate-800 hover:bg-red-600 text-left text-sm font-semibold transition">🎁 1 hora con convivencia y bolos</button>
-          </div>
-        `;
-      } else if (state.step === 5) {
-        addBotMsg('<strong>Pregunta 5 de 5:</strong> Cuéntame en un comentario breve <strong>¿qué tienes planeado?</strong> (ej. sorpresa al abrir la puerta, entrega de regalos escondidos, bolos en posada o algún detalle especial de los niños):');
-        controls.innerHTML = `
-          <form onsubmit="answerQ5(event)" class="space-y-2">
-            <textarea id="notes-input" rows="2" placeholder="Escribe aquí lo que tienes planeado..."
-              class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-red-500"></textarea>
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-sm font-bold text-white">Ver mi paquete recomendado y apartar →</button>
-          </form>
-        `;
-      } else if (state.step === 6) {
-        const pkg = PACKAGES[state.recommended];
-        addBotMsg(`Con base en tu ruta en <strong>${state.cd}</strong> y lo que tienes planeado, tu opción ideal es:<br><br>
-          🎁 <strong>${pkg.name}</strong><br>
-          ${pkg.desc}<br><br>
-          💰 <strong>Total: $${pkg.total.toLocaleString()} MXN</strong> · Apartas hoy con <strong>$${pkg.anticipo.toLocaleString()} MXN</strong> y liquidas el resto el día de la visita.<br>
-          <em>*Recuerda que las rutas por CP se confirman al reunir mínimo 4 lugares en la zona.</em><br><br>
-          Completa tus datos de agenda para abrir tu liga directa de <strong>Mercado Pago</strong>:`);
-        controls.innerHTML = `
-          <form onsubmit="saveAndPay(event)" class="space-y-2.5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input id="f-name" required placeholder="Nombre mamá / papá / encargado" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-              <input id="f-phone" required placeholder="Tu WhatsApp (10 dígitos)" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <input id="f-kids" required placeholder="Nombre(s) y edad(es) de niños" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-              <input id="f-time" required placeholder="Fecha y horario deseado" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            </div>
-            <input id="f-addr" required placeholder="Calle, número, colonia y referencias (CP ${state.cp})" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
-            <div class="flex flex-wrap gap-2 items-center justify-between pt-1">
-              <select onchange="changePkg(this.value)" class="bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-xs text-slate-200">
-                ${Object.values(PACKAGES).map(p => `<option value="${p.id}" ${p.id === pkg.id ? 'selected' : ''}>${p.name} — Ant. $${p.anticipo}</option>`).join('')}
-              </select>
-              <button type="submit" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs">
-                💳 Pagar Anticipo $${pkg.anticipo} en Mercado Pago
-              </button>
-            </div>
-          </form>
-        `;
-      }
-    }
-
-    function handleCP(e) {
-      e.preventDefault();
-      const val = document.getElementById('cp-input').value.trim();
-      if (!/^\d{5}$/.test(val)) return;
-      const z = detectZone(val);
-      state.cp = val;
-      state.city = z.city;
-      state.cd = z.cd;
-      document.getElementById('zone-pill').textContent = `${z.cd} · CP ${val}`;
-      addUserMsg(`CP ${val}`);
-      state.step = 1;
-      renderStep();
-    }
-
-    function answerQ1(val) { state.occasion = val; addUserMsg(val); state.step = 2; renderStep(); }
-    function answerQ2(val) { state.when = val; addUserMsg(val); state.step = 3; renderStep(); }
-
-    function answerQ3(e) {
-      e.preventDefault();
-      const val = document.getElementById('kids-input').value.trim();
-      if (!val) return;
-      state.kids = val;
-      addUserMsg(val);
-      state.step = 4;
-      renderStep();
-    }
-
-    function answerQ4(val) { state.goal = val; addUserMsg(val); state.step = 5; renderStep(); }
-
-    function answerQ5(e) {
-      e.preventDefault();
-      const txt = document.getElementById('notes-input').value.trim() || 'Visita navideña estándar';
-      state.notes = txt;
-      state.recommended = recommendPackage();
-      addUserMsg(txt);
-      state.step = 6;
-      renderStep();
-    }
-
-    function changePkg(id) {
-      state.recommended = id;
-      updateSummary();
-      const pkg = PACKAGES[id];
-      const btn = document.querySelector('#chat-controls button[type="submit"]');
-      if (btn) btn.textContent = `💳 Pagar Anticipo $${pkg.anticipo} en Mercado Pago`;
-    }
-
-    function saveAndPay(e) {
-      e.preventDefault();
-      const pkg = PACKAGES[state.recommended];
-      const booking = {
-        id: Date.now(),
-        cp: state.cp,
-        city: state.city,
-        cd: state.cd,
-        pkgName: pkg.name,
-        total: pkg.total,
-        anticipo: pkg.anticipo,
-        saldo: pkg.total - pkg.anticipo,
-        link: pkg.link,
-        clientName: document.getElementById('f-name').value.trim(),
-        clientPhone: document.getElementById('f-phone').value.trim(),
-        kidsNames: document.getElementById('f-kids').value.trim(),
-        preferredTime: document.getElementById('f-time').value.trim(),
-        address: document.getElementById('f-addr').value.trim(),
-        notes: state.notes,
-        createdAt: new Date().toLocaleDateString('es-MX')
-      };
-
-      const list = JSON.parse(localStorage.getItem('santa_en_casa_bookings') || '[]');
-      list.unshift(booking);
-      localStorage.setItem('santa_en_casa_bookings', JSON.stringify(list));
-      renderAdmin();
-
-      const waMsg = encodeURIComponent(
-        `¡Hola Santa en Casa! 🎅 Acabo de generar mi apartado:\n` +
-        `• Zona/CD: ${booking.cd} (CP ${booking.cp})\n` +
-        `• Paquete: ${booking.pkgName}\n` +
-        `• Total: $${booking.total} | Anticipo: $${booking.anticipo}\n` +
-        `• Fecha/Hora: ${booking.preferredTime}\n` +
-        `• Niños: ${booking.kidsNames}\n` +
-        `• Encargado: ${booking.clientName} (${booking.clientPhone})\n` +
-        `• Dirección: ${booking.address}\n` +
-        `• Plan/Comentario: ${booking.notes}`
-      );
-
-      addBotMsg(`✅ <strong>¡Tu lugar quedó pre-registrado en ${booking.cd}!</strong><br><br>
-        1️⃣ Completa tu anticipo de <strong>$${booking.anticipo} MXN</strong> aquí: <a href="${pkg.link}" target="_blank" class="underline text-amber-300 font-bold">${pkg.link}</a><br>
-        2️⃣ Envía tu ficha y comprobante al WhatsApp operativo: <a href="https://wa.me/524445399018?text=${waMsg}" target="_blank" class="underline text-emerald-400 font-bold">📲 Confirmar por WhatsApp (444 539 9018)</a>`);
-
-      window.open(pkg.link, '_blank');
-    }
-
-    function renderAdmin() {
-      const list = JSON.parse(localStorage.getItem('santa_en_casa_bookings') || '[]');
-      document.getElementById('count-badge').textContent = list.length;
-
-      const total = list.reduce((acc, b) => acc + b.total, 0);
-      const anticipos = list.reduce((acc, b) => acc + b.anticipo, 0);
-      const saldo = list.reduce((acc, b) => acc + b.saldo, 0);
-      const pct = Math.min(100, Math.round((total / 70000) * 100));
-
-      document.getElementById('stat-total').textContent = `$${total.toLocaleString()} MXN`;
-      document.getElementById('stat-anticipos').textContent = `$${anticipos.toLocaleString()} MXN`;
-      document.getElementById('stat-saldo').textContent = `$${saldo.toLocaleString()} MXN`;
-      document.getElementById('goal-bar').style.width = `${pct}%`;
-      document.getElementById('goal-pct').textContent = `${pct}% de $70,000 MXN`;
-
-      const cpCounts = {};
-      list.forEach(b => { cpCounts[b.cp] = (cpCounts[b.cp] || 0) + 1; });
-
-      const container = document.getElementById('admin-list');
-      if (!list.length) {
-        container.innerHTML = '<p class="text-sm text-slate-400">Aún no hay apartados registrados en esta sesión. Completa una simulación en "Asesor Santa" para verla aquí.</p>';
-        return;
-      }
-
-      container.innerHTML = list.map(b => {
-        const count = cpCounts[b.cp] || 1;
-        const routeReady = count >= 4;
-        return `
-          <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div class="space-y-1">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded-md text-xs font-bold bg-red-600/20 text-red-300 border border-red-500/30">${b.cd}</span>
-                <span class="px-2 py-0.5 rounded-md text-xs font-semibold ${routeReady ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
-                  CP ${b.cp}: ${count}/4 lugares ${routeReady ? '✅ Ruta activa' : '⏳ En armado'}
-                </span>
-              </div>
-              <p class="font-bold text-white text-sm">${b.pkgName} · <span class="text-slate-300">${b.preferredTime}</span></p>
-              <p class="text-xs text-slate-400">Cliente: <strong class="text-slate-200">${b.clientName}</strong> (${b.clientPhone}) · Niños: ${b.kidsNames}</p>
-              <p class="text-xs text-slate-400">Dirección: ${b.address}</p>
-              <p class="text-xs text-amber-300/90">Plan: "${b.notes}"</p>
-            </div>
-            <div class="text-left sm:text-right shrink-0">
-              <p class="text-sm font-extrabold text-emerald-400">Total: $${b.total.toLocaleString()}</p>
-              <p class="text-xs text-amber-300">Anticipo: $${b.anticipo.toLocaleString()}</p>
-              <p class="text-xs text-slate-400">Saldo visita: $${b.saldo.toLocaleString()}</p>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function clearBookings() {
-      localStorage.removeItem('santa_en_casa_bookings');
-      renderAdmin();
-    }
-
-    function switchTab(tab) {
-      const isChat = tab === 'chat';
-      document.getElementById('view-chat').classList.toggle('hidden', !isChat);
-      document.getElementById('view-admin').classList.toggle('hidden', isChat);
-      document.getElementById('tab-chat').className = isChat
-        ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white transition'
-        : 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition';
-      document.getElementById('tab-admin').className = !isChat
-        ? 'px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white transition'
-        : 'px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition';
-      if (!isChat) renderAdmin();
-    }
-
-    function resetChat() {
-      state = { step: 0, cp: '', city: '', cd: '', occasion: '', when: '', kids: '', goal: '', notes: '', recommended: null };
-      document.getElementById('chat-messages').innerHTML = '';
-      document.getElementById('zone-pill').textContent = 'Paso 1: Validación de Código Postal (CP)';
-      renderStep();
-    }
-
-    renderStep();
-    renderAdmin();
-  </script>
-</body>
-</html>
-<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Santa en Casa | Querétaro · San Luis Potosí · León</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #0f172a; color: #f8fafc; }
-    .snow-bg {
-      background: radial-gradient(circle at top right, rgba(220, 38, 38, 0.18), transparent 45%),
-                  radial-gradient(circle at bottom left, rgba(22, 163, 74, 0.14), transparent 45%),
-                  #0f172a;
-    }
-    .chat-scroll::-webkit-scrollbar { width: 6px; }
-    .chat-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-  </style>
-</head>
-<body class="snow-bg min-h-screen">
-  <div class="max-w-6xl mx-auto px-4 py-6">
-    <!-- Header -->
+<body class="snow-bg min-h-screen flex flex-col justify-between">
+  <div class="max-w-6xl w-full mx-auto px-4 py-6">
+    <!-- Header limpio para clientes -->
     <header class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
       <div class="flex items-center gap-3">
         <div class="w-12 h-12 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-2xl">🎅</div>
@@ -627,17 +28,22 @@
           <p class="text-xs sm:text-sm text-slate-400">Visitas mágicas a domicilio · Querétaro · San Luis Potosí · León</p>
         </div>
       </div>
-      <div class="flex items-center gap-2 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
+
+      <!-- Barra visible únicamente cuando el administrador inicia sesión -->
+      <div id="admin-nav" class="hidden flex items-center gap-2 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
         <button id="tab-chat" onclick="switchTab('chat')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white transition">
           💬 Asesor Santa
         </button>
         <button id="tab-admin" onclick="switchTab('admin')" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition">
           📋 Agenda Casa / CD (<span id="count-badge">0</span>)
         </button>
+        <button onclick="lockAdmin()" title="Cerrar modo administrador" class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-amber-300 transition">
+          🔒 Salir
+        </button>
       </div>
     </header>
 
-    <!-- Vista Chatbot -->
+    <!-- Vista Chatbot (Única vista visible para clientes) -->
     <main id="view-chat" class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-6">
       <section class="lg:col-span-7 bg-slate-900/80 border border-slate-800 rounded-2xl flex flex-col h-[660px] shadow-xl">
         <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
@@ -714,7 +120,7 @@
       </aside>
     </main>
 
-    <!-- Vista Agenda Casa / CD -->
+    <!-- Vista Agenda Casa / CD (Modo Administrador protegido con PIN 7777) -->
     <section id="view-admin" class="hidden mt-6 space-y-6">
       <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
@@ -748,16 +154,51 @@
             <h3 class="font-bold text-lg text-white">Agenda de Casas / CD y Rutas por CP</h3>
             <p class="text-xs text-slate-400">Cada zona requiere mínimo 4 casas para activar ruta operativa.</p>
           </div>
-          <button onclick="clearBookings()" class="text-xs px-3 py-1.5 rounded-lg bg-red-950/60 border border-red-800/60 text-red-300 hover:bg-red-900/60">
-            Limpiar registros locales
-          </button>
+          <div class="flex items-center gap-2">
+            <button onclick="switchTab('chat')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700">
+              ← Volver al Chatbot
+            </button>
+            <button onclick="clearBookings()" class="text-xs px-3 py-1.5 rounded-lg bg-red-950/60 border border-red-800/60 text-red-300 hover:bg-red-900/60">
+              Limpiar registros locales
+            </button>
+          </div>
         </div>
         <div id="admin-list" class="space-y-3"></div>
       </div>
     </section>
   </div>
 
+  <!-- Pie de página discreto con acceso Administrador -->
+  <footer class="max-w-6xl w-full mx-auto px-4 py-4 border-t border-slate-900 flex items-center justify-between text-[11px] text-slate-600">
+    <span>Santa en Casa · Magia navideña a domicilio</span>
+    <button onclick="openAdminModal()" class="hover:text-slate-400 transition flex items-center gap-1" title="Acceso equipo operativo">
+      <span>🔒</span><span>Admin</span>
+    </button>
+  </footer>
+
+  <!-- Modal PIN Administrador -->
+  <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 w-full max-w-xs shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-white text-sm">🔐 Modo Administrador</h3>
+        <button onclick="closeAdminModal()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <p class="text-xs text-slate-400">Ingresa el PIN de 4 dígitos para abrir la Agenda de Casas / CD:</p>
+      <form onsubmit="verifyAdminPin(event)" class="space-y-3">
+        <input id="admin-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+          class="w-full text-center tracking-[0.5em] text-lg font-bold bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-red-500" />
+        <p id="admin-pin-error" class="hidden text-xs text-red-400 text-center">Contraseña incorrecta</p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-bold text-white">
+          Entrar a Agenda
+        </button>
+      </form>
+    </div>
+  </div>
+
   <script>
+    const ADMIN_PIN = '7777';
+    let isAdminUnlocked = false;
+
     const PACKAGES = {
       expres: {
         id: 'expres',
@@ -817,6 +258,42 @@
       address: '',
       preferredTime: ''
     };
+
+    function openAdminModal() {
+      if (isAdminUnlocked) {
+        switchTab('admin');
+        return;
+      }
+      document.getElementById('admin-pin-error').classList.add('hidden');
+      document.getElementById('admin-pin-input').value = '';
+      document.getElementById('admin-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('admin-pin-input').focus(), 50);
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-modal').classList.add('hidden');
+    }
+
+    function verifyAdminPin(e) {
+      e.preventDefault();
+      const val = document.getElementById('admin-pin-input').value.trim();
+      if (val === ADMIN_PIN) {
+        isAdminUnlocked = true;
+        closeAdminModal();
+        document.getElementById('admin-nav').classList.remove('hidden');
+        switchTab('admin');
+      } else {
+        document.getElementById('admin-pin-error').classList.remove('hidden');
+        document.getElementById('admin-pin-input').value = '';
+        document.getElementById('admin-pin-input').focus();
+      }
+    }
+
+    function lockAdmin() {
+      isAdminUnlocked = false;
+      document.getElementById('admin-nav').classList.add('hidden');
+      switchTab('chat');
+    }
 
     function detectZone(cp) {
       const p2 = cp.slice(0, 2);
@@ -1127,6 +604,10 @@
     }
 
     function switchTab(tab) {
+      if (tab === 'admin' && !isAdminUnlocked) {
+        openAdminModal();
+        return;
+      }
       const isChat = tab === 'chat';
       document.getElementById('view-chat').classList.toggle('hidden', !isChat);
       document.getElementById('view-admin').classList.toggle('hidden', isChat);
@@ -1151,3 +632,4 @@
   </script>
 </body>
 </html>
+
