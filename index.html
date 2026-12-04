@@ -19,7 +19,7 @@
 </head>
 <body class="snow-bg min-h-screen flex flex-col justify-between pb-24">
   <div class="max-w-6xl w-full mx-auto px-4 py-6">
-    <!-- Header -->
+    <!-- Header limpio para clientes -->
     <header class="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-slate-800">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-12 h-12 rounded-2xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-2xl shrink-0">🎅</div>
@@ -29,12 +29,16 @@
         </div>
       </div>
 
-      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
-        <button id="tab-chat" onclick="switchTab('chat')" class="w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white transition text-center">
+      <!-- Controles visibles solo cuando ya se validó el PIN 7777 -->
+      <div id="admin-topbar" class="hidden flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto bg-slate-900/90 p-1.5 rounded-xl border border-slate-800">
+        <button id="tab-chat" onclick="switchTab('chat')" class="w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition text-center">
           💬 Asesor Santa
         </button>
-        <button id="tab-admin" onclick="switchTab('admin')" class="w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white transition text-center">
+        <button id="tab-admin" onclick="switchTab('admin')" class="w-full sm:w-auto px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white transition text-center">
           📋 Agenda (<span id="count-badge">0</span>)
+        </button>
+        <button onclick="lockAgenda()" class="w-full sm:w-auto px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-amber-300 transition text-center">
+          🔒 Bloquear
         </button>
       </div>
     </header>
@@ -257,6 +261,43 @@
     </a>
   </footer>
 
+  <!-- Barra en la esquina inferior izquierda para abrir la Agenda con PIN 7777 -->
+  <button
+    type="button"
+    onclick="openAgendaGate()"
+    aria-label="Abrir Agenda con contraseña"
+    class="fixed bottom-4 left-4 z-50 flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-slate-900/95 hover:bg-slate-800 text-slate-200 font-bold text-xs shadow-xl border border-slate-700 transition"
+  >
+    <span>🔒</span>
+    <span>Agenda</span>
+  </button>
+
+  <!-- Modal de contraseña 7777 -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">🔒 Acceso a Agenda</h3>
+        <button type="button" onclick="closeAgendaGate()" class="text-xs text-slate-400 hover:text-white">Cerrar</button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed">Ingresa la contraseña de 4 dígitos para ver la Agenda:</p>
+      <form onsubmit="verifyAgendaPin(event)" class="space-y-3">
+        <input
+          id="pin-input"
+          type="password"
+          inputmode="numeric"
+          maxlength="4"
+          required
+          placeholder="Contraseña"
+          class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-center tracking-widest text-sm text-white focus:outline-none focus:border-red-500"
+        />
+        <p id="pin-error" class="hidden text-xs text-red-400 font-semibold">Contraseña incorrecta. Intenta de nuevo.</p>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-xs font-bold text-white transition">
+          Entrar a Agenda
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- Botón flotante verde de WhatsApp fijo abajo a la derecha -->
   <a
     href="https://wa.me/524445399018?text=Hola%2C%20quiero%20apartar%20una%20visita%20de%20Santa%20en%20casa"
@@ -274,6 +315,8 @@
     const WHATSAPP_BASE = 'https://wa.me/524445399018';
     const TRAFFIC_KEY = 'santa_en_casa_traffic_v1';
     const BOOKINGS_KEY = 'santa_en_casa_bookings_v1';
+    const AGENDA_PIN = '7777';
+    let agendaUnlocked = false;
 
     function waLink(messageText) {
       return `${WHATSAPP_BASE}?text=${encodeURIComponent(messageText)}`;
@@ -281,6 +324,44 @@
 
     function waAnchor(messageText, labelText, extraClass = 'underline text-emerald-400 font-semibold') {
       return `<a href="${waLink(messageText)}" target="_blank" rel="noopener noreferrer" class="${extraClass}">${labelText}</a>`;
+    }
+
+    function openAgendaGate() {
+      if (agendaUnlocked) {
+        switchTab('admin');
+        return;
+      }
+      document.getElementById('pin-error').classList.add('hidden');
+      document.getElementById('pin-input').value = '';
+      document.getElementById('pin-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('pin-input').focus(), 30);
+    }
+
+    function closeAgendaGate() {
+      document.getElementById('pin-modal').classList.add('hidden');
+    }
+
+    function verifyAgendaPin(e) {
+      e.preventDefault();
+      const entered = document.getElementById('pin-input').value.trim();
+      if (entered === AGENDA_PIN) {
+        agendaUnlocked = true;
+        closeAgendaGate();
+        document.getElementById('admin-topbar').classList.remove('hidden');
+        document.getElementById('admin-topbar').classList.add('flex');
+        switchTab('admin');
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+        document.getElementById('pin-input').value = '';
+        document.getElementById('pin-input').focus();
+      }
+    }
+
+    function lockAgenda() {
+      agendaUnlocked = false;
+      document.getElementById('admin-topbar').classList.add('hidden');
+      document.getElementById('admin-topbar').classList.remove('flex');
+      switchTab('chat');
     }
 
     const PACKAGES = {
