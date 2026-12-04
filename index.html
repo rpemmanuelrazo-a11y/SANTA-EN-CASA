@@ -167,7 +167,26 @@
         <p>Las reservas de esta lista solo existen en este navegador. El registro real es el WhatsApp que te llega de cada cliente.</p>
       </div>
 
+      <!-- Contador de entradas y estadística por estado -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400">Personas que han entrado (Local)</p>
+          <p id="stat-entradas" class="text-2xl font-extrabold text-white mt-1">0</p>
+          <p id="stat-entradas-sub" class="text-xs text-slate-400 mt-1">0 consultas de CP registradas</p>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400">Estado con más actividad</p>
+          <p id="stat-top-estado" class="text-xl font-extrabold text-amber-400 mt-1">Sin datos</p>
+          <p id="stat-top-estado-sub" class="text-xs text-slate-400 mt-1">Basado en CPs ingresados</p>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
+          <p class="text-xs text-slate-400">Cobertura vs. Fuera de ruta</p>
+          <p id="stat-cobertura-ratio" class="text-2xl font-extrabold text-emerald-400 mt-1">0 / 0</p>
+          <p class="text-xs text-slate-400 mt-1">En ruta (76, 37, 78) / Fuera</p>
+        </div>
+
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
           <p class="text-xs text-slate-400">Meta Campaña (3 Ciudades)</p>
           <p class="text-2xl font-extrabold text-white mt-1">$70,000 MXN</p>
@@ -176,7 +195,21 @@
           </div>
           <p id="goal-pct" class="text-xs text-emerald-400 mt-1">0% alcanzado</p>
         </div>
+      </div>
 
+      <!-- Estadística detallada por estado -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-base sm:text-lg text-white">📊 Estadística por Estado (según Código Postal)</h3>
+            <p class="text-xs text-slate-400">Muestra de qué estados y ciudades vienen las consultas y apartados en este navegador (CP 76 = Querétaro, 37 = Guanajuato/León, 78 = San Luis Potosí).</p>
+          </div>
+        </div>
+        <div id="state-stats-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Métricas financieras locales -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
           <p class="text-xs text-slate-400">Ventas Totales (Local)</p>
           <p id="stat-total" class="text-2xl font-extrabold text-emerald-400 mt-1">$0 MXN</p>
@@ -239,6 +272,8 @@
   <script>
     const WHATSAPP_NUMBER = '444 539 9018';
     const WHATSAPP_BASE = 'https://wa.me/524445399018';
+    const TRAFFIC_KEY = 'santa_en_casa_traffic_v1';
+    const BOOKINGS_KEY = 'santa_en_casa_bookings_v1';
 
     function waLink(messageText) {
       return `${WHATSAPP_BASE}?text=${encodeURIComponent(messageText)}`;
@@ -287,7 +322,7 @@
         total: 1500,
         anticipo: 750,
         link: 'https://mpago.la/2wxZbRX',
-        desc: '1 hora por la tarde/noche o fin de semana: convivencia, lectura de cartas, entrega de sorpresas y fotos.'
+        desc: '1 hora por la tarde/noche o fin de semana: convivencia, cartas, sorpresas y fotos.'
       },
       carta_regalos_navidad: {
         id: 'carta_regalos_navidad',
@@ -327,6 +362,7 @@
       step: 1,
       cp: '',
       city: '',
+      stateName: '',
       routeLabel: '',
       when: '',
       kids: '',
@@ -337,18 +373,76 @@
       lastBooking: null
     };
 
+    function getTrafficData() {
+      const defaults = {
+        entradas: 0,
+        cpConsultas: [],
+        estadoCounts: {}
+      };
+      try {
+        const parsed = JSON.parse(localStorage.getItem(TRAFFIC_KEY) || 'null');
+        if (!parsed || typeof parsed !== 'object') return defaults;
+        return {
+          entradas: Number(parsed.entradas || 0),
+          cpConsultas: Array.isArray(parsed.cpConsultas) ? parsed.cpConsultas : [],
+          estadoCounts: parsed.estadoCounts && typeof parsed.estadoCounts === 'object' ? parsed.estadoCounts : {}
+        };
+      } catch (_) {
+        return defaults;
+      }
+    }
+
+    function saveTrafficData(data) {
+      localStorage.setItem(TRAFFIC_KEY, JSON.stringify(data));
+    }
+
+    function recordPageEntryOncePerLoad() {
+      const data = getTrafficData();
+      data.entradas += 1;
+      saveTrafficData(data);
+    }
+
+    function inferStateFromCP(cp) {
+      const p2 = cp.slice(0, 2);
+      if (p2 === '76') {
+        return { valid: true, city: 'Querétaro', stateName: 'Querétaro', routeLabel: `Ruta QRO-${cp.slice(0, 3)}` };
+      }
+      if (p2 === '37') {
+        return { valid: true, city: 'León', stateName: 'Guanajuato', routeLabel: `Ruta LEO-${cp.slice(0, 3)}` };
+      }
+      if (p2 === '78') {
+        return { valid: true, city: 'San Luis Potosí', stateName: 'San Luis Potosí', routeLabel: `Ruta SLP-${cp.slice(0, 3)}` };
+      }
+      const mapOtherStates = {
+        '01': 'Aguascalientes', '02': 'Baja California', '03': 'Baja California Sur', '04': 'Campeche',
+        '05': 'Coahuila', '06': 'Colima', '07': 'Chiapas', '08': 'Chihuahua', '09': 'Ciudad de México',
+        '10': 'Durango', '11': 'Guanajuato', '12': 'Guerrero', '13': 'Hidalgo', '14': 'Jalisco',
+        '15': 'Estado de México', '16': 'Michoacán', '17': 'Morelos', '18': 'Nayarit', '19': 'Nuevo León',
+        '20': 'Oaxaca', '21': 'Puebla', '22': 'Querétaro', '23': 'Quintana Roo', '24': 'San Luis Potosí',
+        '25': 'Sinaloa', '26': 'Sonora', '27': 'Tabasco', '28': 'Tamaulipas', '29': 'Tlaxcala',
+        '30': 'Veracruz', '31': 'Yucatán', '32': 'Zacatecas', '36': 'Guanajuato', '38': 'Guanajuato',
+        '79': 'San Luis Potosí'
+      };
+      const guessedState = mapOtherStates[p2] || `Otro / CP ${p2}xxx`;
+      return { valid: false, city: '', stateName: guessedState, routeLabel: '' };
+    }
+
+    function recordCPConsulta(cp, info) {
+      const data = getTrafficData();
+      const label = info.valid ? `${info.stateName} (${info.city})` : `${info.stateName} (Fuera de ruta)`;
+      data.estadoCounts[label] = (data.estadoCounts[label] || 0) + 1;
+      data.cpConsultas.unshift({
+        cp,
+        label,
+        valid: info.valid,
+        at: new Date().toLocaleString('es-MX')
+      });
+      data.cpConsultas = data.cpConsultas.slice(0, 50);
+      saveTrafficData(data);
+    }
+
     function detectZone(cp) {
-      const prefix2 = cp.slice(0, 2);
-      if (prefix2 === '76') {
-        return { valid: true, city: 'Querétaro', routeLabel: `Ruta QRO-${cp.slice(0, 3)}` };
-      }
-      if (prefix2 === '37') {
-        return { valid: true, city: 'León', routeLabel: `Ruta LEO-${cp.slice(0, 3)}` };
-      }
-      if (prefix2 === '78') {
-        return { valid: true, city: 'San Luis Potosí', routeLabel: `Ruta SLP-${cp.slice(0, 3)}` };
-      }
-      return { valid: false, city: '', routeLabel: '' };
+      return inferStateFromCP(cp);
     }
 
     function extractKidsCount(text) {
@@ -616,6 +710,9 @@
       }
 
       const zone = detectZone(raw);
+      recordCPConsulta(raw, zone);
+      renderAdmin();
+
       if (!zone.valid) {
         addBotMsg(
           `Por ahora solo llegamos a Querétaro, León y San Luis Potosí. Escríbenos por WhatsApp al ${waAnchor('Hola, quiero apartar una visita de Santa en casa', WHATSAPP_NUMBER)} y te avisamos cuando abramos tu zona.`
@@ -625,6 +722,7 @@
 
       state.cp = raw;
       state.city = zone.city;
+      state.stateName = zone.stateName;
       state.routeLabel = zone.routeLabel;
       state.step = 2;
       renderStepControlsAndPrompt();
@@ -733,6 +831,7 @@
         id: Date.now(),
         cp: state.cp,
         city: state.city,
+        stateName: state.stateName || inferStateFromCP(state.cp).stateName,
         routeLabel: state.routeLabel,
         when: state.when,
         kidsApprox: state.kids,
@@ -752,9 +851,9 @@
         createdAt: new Date().toLocaleString('es-MX')
       };
 
-      const existing = JSON.parse(localStorage.getItem('santa_en_casa_bookings_v1') || '[]');
+      const existing = JSON.parse(localStorage.getItem(BOOKINGS_KEY) || '[]');
       existing.unshift(booking);
-      localStorage.setItem('santa_en_casa_bookings_v1', JSON.stringify(existing));
+      localStorage.setItem(BOOKINGS_KEY, JSON.stringify(existing));
       state.lastBooking = booking;
       renderAdmin();
 
@@ -779,9 +878,59 @@
       window.open(pkg.link, '_blank', 'noopener,noreferrer');
     }
 
+    function renderStateStatistics(traffic, bookings) {
+      document.getElementById('stat-entradas').textContent = String(traffic.entradas);
+      document.getElementById('stat-entradas-sub').textContent = `${traffic.cpConsultas.length} consultas de CP · ${bookings.length} apartados locales`;
+
+      const validCount = traffic.cpConsultas.filter(c => c.valid).length;
+      const invalidCount = traffic.cpConsultas.filter(c => !c.valid).length;
+      document.getElementById('stat-cobertura-ratio').textContent = `${validCount} / ${invalidCount}`;
+
+      const entries = Object.entries(traffic.estadoCounts).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) {
+        document.getElementById('stat-top-estado').textContent = 'Sin datos';
+        document.getElementById('stat-top-estado-sub').textContent = 'Aún no se ingresan CPs en este navegador';
+        document.getElementById('state-stats-list').innerHTML =
+          '<p class="text-sm text-slate-400">Cuando las personas ingresen su código postal en el chat, aquí verás el conteo y porcentaje por estado.</p>';
+        return;
+      }
+
+      const totalConsultas = traffic.cpConsultas.length || 1;
+      const [topLabel, topCount] = entries[0];
+      const topPct = Math.round((topCount / totalConsultas) * 100);
+      document.getElementById('stat-top-estado').textContent = topLabel;
+      document.getElementById('stat-top-estado-sub').textContent = `${topCount} consultas (${topPct}% del total)`;
+
+      const bookingsByState = {};
+      bookings.forEach(b => {
+        const st = b.stateName || inferStateFromCP(b.cp).stateName || 'Sin estado';
+        bookingsByState[st] = (bookingsByState[st] || 0) + 1;
+      });
+
+      document.getElementById('state-stats-list').innerHTML = entries.map(([label, count]) => {
+        const pct = Math.min(100, Math.round((count / totalConsultas) * 100));
+        const baseStateOnly = label.split(' (')[0];
+        const bkCount = bookingsByState[baseStateOnly] || 0;
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-xs sm:text-sm">
+              <span class="font-bold text-white break-words">${escapeHtml(label)}</span>
+              <span class="text-slate-300 font-semibold shrink-0">${count} consultas (${pct}%) · ${bkCount} apartados locales</span>
+            </div>
+            <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+              <div class="bg-emerald-500 h-full transition-all" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderAdmin() {
-      const list = JSON.parse(localStorage.getItem('santa_en_casa_bookings_v1') || '[]');
+      const list = JSON.parse(localStorage.getItem(BOOKINGS_KEY) || '[]');
+      const traffic = getTrafficData();
       document.getElementById('count-badge').textContent = list.length;
+
+      renderStateStatistics(traffic, list);
 
       const total = list.reduce((sum, item) => sum + Number(item.total || 0), 0);
       const anticipos = list.reduce((sum, item) => sum + Number(item.anticipo || 0), 0);
@@ -836,7 +985,8 @@
     }
 
     function clearBookings() {
-      localStorage.removeItem('santa_en_casa_bookings_v1');
+      localStorage.removeItem(BOOKINGS_KEY);
+      localStorage.removeItem(TRAFFIC_KEY);
       renderAdmin();
     }
 
@@ -861,6 +1011,7 @@
         step: 1,
         cp: '',
         city: '',
+        stateName: '',
         routeLabel: '',
         when: '',
         kids: '',
@@ -874,6 +1025,7 @@
       renderStepControlsAndPrompt();
     }
 
+    recordPageEntryOncePerLoad();
     renderStepControlsAndPrompt();
     renderAdmin();
   </script>
