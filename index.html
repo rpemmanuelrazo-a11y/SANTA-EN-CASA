@@ -356,14 +356,6 @@
       return match ? parseInt(match[0], 10) : null;
     }
 
-    function computeBaselinePackageId() {
-      const count = extractKidsCount(state.kids);
-      if (count !== null && count >= 2) {
-        return 'carta_familiar';
-      }
-      return 'carta_expres';
-    }
-
     function computeRecommendedPackageWithReason() {
       const count = extractKidsCount(state.kids);
       const baseId = (count !== null && count >= 2) ? 'carta_familiar' : 'carta_expres';
@@ -426,7 +418,7 @@
       if (idAttr) div.id = idAttr;
       div.innerHTML = `
         <div class="w-8 h-8 rounded-xl bg-red-600/20 border border-red-500/40 flex items-center justify-center text-sm shrink-0">🎅</div>
-        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-slate-100 leading-relaxed flex-1 min-w-0 max-w-full break-words">${html}</div>
+        <div class="bg-slate-800/90 border border-slate-700/80 rounded-2xl rounded-tl-none px-4 py-3 text-sm text-slate-100 leading-relaxed flex-1 min-w-0 overflow-hidden">${html}</div>
       `;
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
@@ -456,16 +448,20 @@
       const saldo = pkg.total - pkg.anticipo;
       const zoneText = state.cp ? `${state.city} · ${state.routeLabel} (CP ${state.cp})` : 'tu zona';
       const reasonBlock = state.recommendationReason
-        ? `<p class="mb-2.5 p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs sm:text-sm">${escapeHtml(state.recommendationReason)}</p>`
+        ? `<div class="w-full block mb-2.5 p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs sm:text-sm leading-relaxed">${escapeHtml(state.recommendationReason)}</div>`
         : '';
 
       return `
-        ${reasonBlock}
-        Para <strong>${escapeHtml(zoneText)}</strong>, el paquete seleccionado es:<br><br>
-        🎁 <strong>${escapeHtml(pkg.name)}</strong><br>
-        ${escapeHtml(pkg.desc)}<br><br>
-        💰 <strong>Total: $${pkg.total.toLocaleString()} MXN</strong> · <strong>Anticipo (50%): $${pkg.anticipo.toLocaleString()} MXN</strong> · Saldo: <strong>$${saldo.toLocaleString()} MXN</strong><br>
-        <em>* Mínimo 4 casas por zona para abrir ruta. Agenda de carta cierra el 20 de diciembre de 2026. Anticipo 50% no reembolsable; se puede cambiar de día una vez si hay lugar.</em>
+        <div class="w-full block space-y-2">
+          ${reasonBlock}
+          <p class="w-full block">Para <strong>${escapeHtml(zoneText)}</strong>, el paquete seleccionado es:</p>
+          <div class="w-full block space-y-0.5">
+            <p class="w-full block">🎁 <strong>${escapeHtml(pkg.name)}</strong></p>
+            <p class="w-full block">${escapeHtml(pkg.desc)}</p>
+          </div>
+          <p class="w-full block">💰 <strong>Total: $${pkg.total.toLocaleString()} MXN</strong> · <strong>Anticipo (50%): $${pkg.anticipo.toLocaleString()} MXN</strong> · Saldo: <strong>$${saldo.toLocaleString()} MXN</strong></p>
+          <p class="w-full block text-xs text-slate-300"><em>* Mínimo 4 casas por zona para abrir ruta. Agenda de carta cierra el 20 de diciembre de 2026. Anticipo 50% no reembolsable; se puede cambiar de día una vez si hay lugar.</em></p>
+        </div>
       `;
     }
 
@@ -513,7 +509,10 @@
     function renderRecommendationCard() {
       const card = document.getElementById('chat-recommendation-card');
       if (card) {
-        card.innerHTML = buildRecommendationHtml();
+        const bubble = card.lastElementChild;
+        if (bubble) {
+          bubble.innerHTML = buildRecommendationHtml();
+        }
       }
       const payBtn = document.getElementById('pay-anticipo-btn');
       const pkg = getActivePackage();
